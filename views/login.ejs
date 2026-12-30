@@ -1,0 +1,119 @@
+<% const verseWords = 'يَرْفَعِ اللَّهُ الَّذِينَ آمَنُوا مِنْكُمْ وَالَّذِينَ أُوتُوا الْعِلْمَ دَرَجَاتٍ'.split(' '); %>
+<%- include('partials/header', { bodyClass: 'login' }) %>
+<div class="card narrow login-card">
+  <h1>Sign in</h1>
+  <% if (error) { %><p class="error"><%- error %></p><% } %>
+  <p id="loginError" class="error" hidden>Invalid username or password.</p>
+  <form method="post" action="/login" id="loginForm">
+    <label>Username <input name="username" required autofocus autocomplete="username"></label>
+    <label>Password <input type="password" name="password" required autocomplete="current-password"></label>
+    <button type="submit">Sign in</button>
+  </form>
+</div>
+
+<div class="login-guides">
+
+  <details class="guide-card">
+    <summary>Admin instructions</summary>
+    <div class="guide-body">
+      <p class="guide-creds">Default login — username: <code>admin</code> · password: <code>admin123</code><br>Change your password after first login via <strong>My account</strong> in the top bar.</p>
+      <ol>
+        <li>Sign in and you land on the portal showing six section cards.</li>
+        <li><strong>Administration</strong> — create student accounts (username, display name, password), reset passwords and display names, manage each student's settings (tuition, Quran tasks), write timestamped remarks, and create a linked parent account for each student.</li>
+        <li><strong>Al Azhar University</strong> — use the month selector at the top. Review and approve/disapprove absence reasons. Enter each student's study mark (/20) and overall grade, then click Save. Click Calendar to see a full monthly attendance grid; click any day to edit it directly.</li>
+        <li><strong>Quran Class</strong> — same month selector. Enter overall grades. Open a student's calendar to see which tasks were done each day and the exact verse ranges they logged; click any day to edit.</li>
+        <li><strong>Personal Development</strong> — enter Tazkiyah (/50), Discipline (/20), Mobile (/20), Neatness (/10) and a grade for each student per month.</li>
+        <li><strong>Career Activities</strong> — enter Samajam (/40), Leadership (/20), Time Management (/20), Reading (/20) and a grade per month.</li>
+        <li><strong>Majd Dawa Classes</strong> — create tests per subject (Saraf, Fiqh, Thazkiya, Lugah Arabia) with a title and max mark. Open a student's detail page to enter their mark for each test. Override the auto-calculated average percentage if needed (a confirmation will appear). Set subject grades and an overall grade.</li>
+      </ol>
+    </div>
+  </details>
+
+  <details class="guide-card">
+    <summary>Student instructions</summary>
+    <div class="guide-body">
+      <p>Your username and password are given to you by your teacher.</p>
+      <ol>
+        <li>Sign in — a verse will appear briefly before you reach your dashboard.</li>
+        <li>A red dot on a section card means you have something to log today.</li>
+        <li><strong>Al Azhar University</strong> — log whether you attended class (and tuition if it applies). If absent, you must write a reason. You can backfill up to 7 days back and edit your own entries within the last 3 days. After that only the teacher can change them.</li>
+        <li><strong>Quran Class</strong> — mark each enabled task (Qira'ah, Hifz &amp; Dawra, Muraaja) as Done or Not done. If Done, you must open the Virtual Quran and select the verse ranges you studied by clicking two verse markers. Same 7-day backfill and 3-day edit rules apply.</li>
+        <li><strong>Personal Development, Career Activities, Majd Dawa Classes</strong> — read-only. Your teacher enters these marks and you can view them here.</li>
+        <li>Click <strong>My account</strong> in the top bar to change your display name or password.</li>
+      </ol>
+    </div>
+  </details>
+
+  <details class="guide-card">
+    <summary>Parent instructions</summary>
+    <div class="guide-body">
+      <p>Your username and password are given to you by the teacher. Everything is read-only — you cannot log or change anything.</p>
+      <ol>
+        <li>Sign in and you will see your child's five section cards.</li>
+        <li><strong>Al Azhar University</strong> — view days your child logged attendance, their reason for any absence and whether the teacher approved it, their study mark, overall mark (/100), and grade for the current month.</li>
+        <li><strong>Quran Class</strong> — see which tasks your child completed each day and the exact verse ranges they studied.</li>
+        <li><strong>Personal Development &amp; Career Activities</strong> — view the marks and total (/100) the teacher has entered for the current month.</li>
+        <li><strong>Majd Dawa Classes</strong> — view test results, subject averages, and grades across all four subjects.</li>
+        <li>Click <strong>My account</strong> to change your display name or password. Contact the teacher if you are locked out.</li>
+      </ol>
+    </div>
+  </details>
+
+</div>
+
+<div id="splash" aria-hidden="true">
+  <div class="pattern"></div>
+  <div class="glow"></div>
+  <div class="verse-inner">
+    <p class="verse">
+      <% verseWords.forEach(function (w, i) { %><span class="w" style="animation-delay: <%= (0.35 + i * 0.12).toFixed(2) %>s"><%= w %></span><% }) %>
+    </p>
+    <div class="divider"></div>
+    <p class="translation">Allah will raise those who have believed among you and those who were given knowledge, by degrees.</p>
+    <p class="ref">Surah Al-Mujadila · 58:11</p>
+  </div>
+  <p class="entering">Entering the portal…</p>
+</div>
+
+<script>
+  (function () {
+    var form = document.getElementById('loginForm');
+    var splash = document.getElementById('splash');
+    var errBox = document.getElementById('loginError');
+    if (!form || !splash) return;
+
+    function submitForReal() {
+      // Bypass our own submit handler so the normal POST goes through.
+      form.removeEventListener('submit', handleSubmit);
+      form.submit();
+    }
+
+    function handleSubmit(e) {
+      if (!form.checkValidity()) return;
+      e.preventDefault();
+      errBox.hidden = true;
+      // URLSearchParams keeps the body application/x-www-form-urlencoded,
+      // which the server parses; FormData would go out as multipart and
+      // arrive empty at the probe endpoint.
+      var body = new URLSearchParams();
+      body.append('username', form.elements.username.value);
+      body.append('password', form.elements.password.value);
+      fetch('/login/check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: body.toString(),
+        credentials: 'same-origin'
+      }).then(function (r) { return r.json(); }).then(function (data) {
+        if (!data || !data.ok) {
+          errBox.hidden = false;
+          return;
+        }
+        splash.classList.add('show');
+        setTimeout(submitForReal, 3200);
+      }).catch(function () { submitForReal(); });
+    }
+
+    form.addEventListener('submit', handleSubmit);
+  })();
+</script>
+<%- include('partials/footer') %>

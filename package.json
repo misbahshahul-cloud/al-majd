@@ -1,0 +1,17 @@
+{
+  "name": "al-majd",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Al Majd student portal",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.5.0",
+    "ejs": "^3.1.10",
+    "express": "^4.21.1",
+    "express-session": "^1.18.1"
+  }
+}

@@ -1,0 +1,65 @@
+<%- include('partials/header') %>
+<p class="kicker">Al Azhar University · Attendance</p>
+<h1><%= student.display_name || student.username %> — <%= monthLabel %></h1>
+
+<div class="cal-toolbar">
+  <a class="nav-link" href="/admin/azhar/<%= student.id %>/calendar?month=<%= prevMonth %>">‹ Previous</a>
+  <a class="nav-link" href="/admin/azhar/<%= student.id %>/calendar">Today</a>
+  <a class="nav-link" href="/admin/azhar/<%= student.id %>/calendar?month=<%= nextMonth %>">Next ›</a>
+  <a class="nav-link" href="/admin">Back to admin</a>
+</div>
+
+<div class="legend">
+  <span class="legend-item">Click any day to edit its attendance.</span>
+</div>
+
+<div class="legend">
+  <span class="legend-item"><span class="dot ok"></span> Attended class</span>
+  <span class="legend-item"><span class="dot absent"></span> Missed class</span>
+  <span class="legend-item"><span class="dot excused"></span> Excused absence (approved)</span>
+  <% if (showTuition) { %>
+    <span class="legend-item"><span class="dot tu"></span> Attended tuition</span>
+    <span class="legend-item"><span class="dot tu-absent"></span> Missed tuition</span>
+    <span class="legend-item"><span class="dot tu-excused"></span> Excused tuition absence (approved)</span>
+  <% } %>
+</div>
+
+<div class="cal">
+  <% ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(function (d) { %><div class="dow"><%= d %></div><% }) %>
+  <% cells.forEach(function (c) { %>
+    <% if (c.blank) { %>
+      <div class="cell blank"></div>
+    <% } else { %>
+      <% const cls = byKey.get(c.date + '|class'); const tu = showTuition ? byKey.get(c.date + '|tuition') : null; %>
+      <%
+        const classLine = cls
+          ? (cls.attended === 1 ? 'Class: attended' : 'Class: absent — ' + (cls.reason || 'no reason') + ' (' + cls.reason_status + ')')
+          : 'Class: no record';
+        const tuitionLine = showTuition
+          ? (tu
+              ? (tu.attended === 1 ? 'Tuition: attended' : 'Tuition: absent — ' + (tu.reason || 'no reason') + ' (' + tu.reason_status + ')')
+              : 'Tuition: no record')
+          : null;
+        const cellTitle = classLine + (tuitionLine ? ' | ' + tuitionLine : '');
+      %>
+      <a class="cell<%= c.date === today ? ' today' : '' %>" href="/admin/azhar/<%= student.id %>/day?date=<%= c.date %>" title="Click to edit attendance for this day — <%= cellTitle %>">
+        <span class="daynum"><%= c.day %></span>
+        <div class="dots">
+          <% if (cls) { %>
+            <span class="dot <%= cls.attended === 1 ? 'ok' : (cls.reason_status === 'approved' ? 'excused' : 'absent') %>"></span>
+          <% } %>
+          <% if (tu) { %>
+            <span class="dot <%= tu.attended === 1 ? 'tu' : (tu.reason_status === 'approved' ? 'tu-excused' : 'tu-absent') %>"></span>
+          <% } %>
+        </div>
+        <div class="day-info">
+          <div class="day-info-date"><%= c.date %></div>
+          <div><%= classLine %></div>
+          <% if (tuitionLine) { %><div><%= tuitionLine %></div><% } %>
+        </div>
+      </a>
+    <% } %>
+  <% }) %>
+</div>
+
+<%- include('partials/footer') %>

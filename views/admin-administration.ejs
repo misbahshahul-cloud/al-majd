@@ -1,0 +1,78 @@
+<%- include('partials/header') %>
+<p class="kicker">Administration</p>
+<h1>Administration</h1>
+
+<section class="card">
+  <h2>Create student account</h2>
+  <form method="post" action="/admin/users" class="inline-form">
+    <label>Username <input name="username" required></label>
+    <label>Display name <input name="displayName"></label>
+    <label>Password <input name="password" type="text" required minlength="4"></label>
+    <button type="submit">Create</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Students</h2>
+  <% if (rows.length === 0) { %><p>No students yet. Create one above.</p><% } else { %>
+  <table>
+    <tr>
+      <th>Student</th><th>Username</th><th>Settings</th><th>Remarks</th>
+      <th>Parent account</th><th>Display name</th><th>New password</th><th></th>
+    </tr>
+    <% rows.forEach(function (r) { %>
+      <% const parent = parentMap.get(r.id); %>
+      <tr>
+        <td><%= r.display_name || r.username %></td>
+        <td><%= r.username %></td>
+        <td><a class="btn small" href="/admin/students/<%= r.id %>/settings">Edit</a></td>
+        <td><a class="btn small ghost" href="/admin/students/<%= r.id %>/remarks">Remarks</a></td>
+        <td>
+          <% if (parent) { %>
+            <span class="hint"><strong><%= parent.username %></strong></span>
+            <form method="post" action="/admin/parents/<%= parent.id %>/delete" class="inline"
+                  onsubmit="return confirm('Remove parent account <%= parent.username %>?')">
+              <button type="submit" class="btn small danger">Remove</button>
+            </form>
+            <form method="post" action="/admin/parents/<%= parent.id %>/password" class="inline" style="margin-top:4px">
+              <input name="password" size="10" placeholder="new password" class="cell-input" style="width:130px">
+              <button type="submit" class="btn small ghost">Reset pw</button>
+            </form>
+          <% } else { %>
+            <form method="post" action="/admin/students/<%= r.id %>/parent" class="inline-form" style="gap:8px">
+              <label style="margin:0">
+                <input name="username" placeholder="username" style="width:110px" required>
+              </label>
+              <label style="margin:0">
+                <input name="displayName" placeholder="display name" style="width:110px" required>
+              </label>
+              <label style="margin:0">
+                <input name="password" placeholder="password (min 4)" style="width:110px" required minlength="4">
+              </label>
+              <button type="submit" class="btn small">Create parent</button>
+            </form>
+          <% } %>
+        </td>
+        <td>
+          <form method="post" action="/admin/users/<%= r.id %>/name" class="inline">
+            <input class="cell-input" name="displayName" value="<%= r.display_name || '' %>"
+                   placeholder="display name" style="width:140px" required>
+            <button type="submit" class="btn small ghost">Save</button>
+          </form>
+        </td>
+        <td>
+          <input class="cell-input cell-input-wide" form="resetpw-<%= r.id %>" name="password"
+                 placeholder="at least 4 characters">
+        </td>
+        <td class="row-save">
+          <form id="resetpw-<%= r.id %>" method="post" action="/admin/users/<%= r.id %>/password" class="inline">
+            <button type="submit" class="btn small">Reset</button>
+          </form>
+        </td>
+      </tr>
+    <% }) %>
+  </table>
+  <% } %>
+</section>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,441 @@
+<%- include('partials/header') %>
+<p class="kicker">Section</p>
+<h1>Quran Class</h1>
+<p class="arabic-accent">اقْرَأْ بِاسْمِ رَبِّكَ الَّذِي خَلَقَ</p>
+
+<% if (saved) { %><div class="notice ok">Saved.</div><% } %>
+<% if (typeof error !== 'undefined' && error) { %><div class="notice alert"><%= error %></div><% } %>
+
+<% var readOnly = typeof isReadOnly !== 'undefined' && isReadOnly; %>
+
+<%
+function detailLine(d) {
+  var prefix = d.mode === 'dawra' ? 'Dawra' : d.mode === 'qiraah' ? "Qira'ah" : d.mode === 'muraaja' ? 'Muraaja' : 'Hifz';
+  return prefix + ': ' + surahName(d.surah) + ' ' + d.verse_start + '\u2013' + d.verse_end;
+}
+function itemLabel(key) {
+  return key === 'hifz' ? 'Hifz & Dawra' : key === 'qiraah' ? "Qira'ah" : 'Muraaja';
+}
+%>
+
+<% dayCards.forEach(function (dc) { %>
+  <% if (!dc.editable && !dc.needsFill) { %><% return; } %>
+  <% if (!dc.editable && !dc.isToday) { %><% /* skip locked logged days */ return; } %>
+  <% if (readOnly) {
+    var hasAny = enabled.some(function(it){ return dc.logged && dc.logged[it.key] !== undefined; });
+    if (!hasAny) return;
+  } %>
+  <%// Skip days outside the edit window that have no logs at all — nothing to show or do
+  if (!dc.editable) {
+    var hasAny = enabled.some(function(it){ return dc.logged && dc.logged[it.key] !== undefined; });
+    if (!hasAny) return;
+  } %>
+
+  <% var dayLabel = dc.isToday ? 'Today (' + dc.date + ')' : dc.date; %>
+
+  <% enabled.forEach(function (it) { %>
+    <%
+      var logged = dc.logged && dc.logged[it.key] !== undefined;
+      var isDone = logged && dc.logged[it.key] === 1;
+      var dayDetails = (dc.details[it.key] || []);
+      var isLocked = !dc.editable && logged;
+    %>
+
+    <% if (!logged) { %>
+      <% if (!readOnly) { %><div class="notice alert">You have not logged <%= dayLabel %>'s <%= it.label %> yet.</div><% } %>
+    <% } %>
+
+    <section class="card">
+      <h2><%= it.label %> — <%= dayLabel %></h2>
+
+      <% if (typeof isReadOnly !== 'undefined' && isReadOnly) { %>
+        <% if (dc.logged && dc.logged[it.key] !== undefined) { %>
+          <p><strong><%= dc.logged[it.key] === 1 ? 'Done' : 'Not done' %></strong></p>
+          <% if (dayDetails.length) { %>
+            <div class="chips"><% dayDetails.forEach(function (d) { %><span class="chip"><%= detailLine(d) %></span><% }) %></div>
+          <% } %>
+        <% } else { %><p class="hint">No record for this day.</p><% } %>
+      <% } else if (isLocked) { %>
+        <div class="notice">This entry is locked. Only your teacher can change it.</div>
+        <p><strong><%= isDone ? 'Done' : 'Not done' %></strong></p>
+        <% if (dayDetails.length) { %>
+          <div class="chips"><% dayDetails.forEach(function (d) { %><span class="chip"><%= detailLine(d) %></span><% }) %></div>
+        <% } %>
+      <% } else { %>
+        <form method="post" action="/sections/quran/log"
+              id="form-<%= it.key %>-<%= dc.date %>"
+              data-item="<%= it.key %>"
+              data-date="<%= dc.date %>"
+              class="quran-log-form">
+          <input type="hidden" name="item" value="<%= it.key %>">
+          <input type="hidden" name="date" value="<%= dc.date %>">
+          <input type="hidden" name="details" class="details-input" value="<%- JSON.stringify(dayDetails) %>">
+          <div class="radio-row">
+            <label><input type="radio" name="done" value="yes" <%= !logged || isDone ? 'checked' : '' %>> Done</label>
+            <label><input type="radio" name="done" value="no" <%= logged && !isDone ? 'checked' : '' %>> Not done</label>
+          </div>
+          <div class="builder">
+            <p class="hint">Mark the verses you studied in the Virtual Quran. At least one range is required to save as Done.</p>
+            <button type="button" class="btn ghost open-quran"
+                    data-form="form-<%= it.key %>-<%= dc.date %>"
+                    data-item="<%= it.key %>"
+                    data-date="<%= dc.date %>">
+              Open the Virtual Quran
+            </button>
+            <div class="chips chip-preview" data-form="form-<%= it.key %>-<%= dc.date %>">
+              <% dayDetails.forEach(function (d) { %><span class="chip"><%= detailLine(d) %></span><% }) %>
+            </div>
+          </div>
+          <button type="submit">Save <%= it.label %></button>
+        </form>
+      <% } %>
+    </section>
+  <% }) %>
+<% }) %>
+
+<section class="card">
+  <h2>Your marks</h2>
+  <table>
+    <tr><th>Item</th><th>Result</th><th>Weight</th></tr>
+    <% summary.parts.forEach(function (p) { %>
+      <tr>
+        <td><%= p.label %></td>
+        <td><% if (!p.enabled) { %>Not part of your class<% } else if (p.pct === null) { %>No data yet<% } else { %><%= p.pct.toFixed(1) %>%<% } %></td>
+        <td><%= !p.enabled ? '—' : (p.weight * 100) + '%' %></td>
+      </tr>
+    <% }) %>
+    <tr class="highlight">
+      <td><strong>Overall Quran Class mark</strong></td>
+      <td><strong><%= summary.overall === null ? 'Not enough data yet' : summary.overall.toFixed(1) + ' / 100' %></strong></td>
+      <td></td>
+    </tr>
+    <tr>
+      <td>Overall grade from your teacher</td>
+      <td><%= summary.grade ? summary.grade : 'Not given yet' %></td>
+      <td></td>
+    </tr>
+  </table>
+</section>
+
+<section class="card">
+  <h2>History</h2>
+  <% if (dates.length === 0) { %><p>No records yet.</p><% } else { %>
+  <table>
+    <tr><th>Date</th><th>Qira&rsquo;ah</th><th>Hifz &amp; Dawra</th><th>Muraaja</th><th>Verses studied</th></tr>
+    <% dates.forEach(function (d) { %>
+      <% var dr = byDate[d] || {}; var dd = detailsByDate[d] || {}; %>
+      <tr>
+        <td><%= d %></td>
+        <% ['qiraah','hifz','muraaja'].forEach(function (k) { %>
+          <td><% if (!enabledKeys.has(k)) { %>—<% } else if (dr[k] === 1) { %>Done<% } else if (dr[k] === 0) { %>Not done<% } %></td>
+        <% }) %>
+        <td>
+          <% ['qiraah','hifz','muraaja'].forEach(function (k) { %>
+            <% (dd[k] || []).forEach(function (v) { %><div><%= detailLine(v) %></div><% }) %>
+          <% }) %>
+        </td>
+      </tr>
+    <% }) %>
+  </table>
+  <% } %>
+</section>
+
+<%# Single shared Virtual Quran modal — JS wires it to whichever form opened it. %>
+<div class="modal-backdrop" id="quranModal" aria-hidden="true">
+  <div class="modal-card quran-card">
+    <div class="modal-head">
+      <span id="quranModalTitle" class="modal-title">Virtual Quran</span>
+      <button type="button" class="btn small ghost" id="closeQuran">Close &amp; save ranges</button>
+    </div>
+    <div class="modal-body">
+      <div id="modeRow" class="radio-row">
+        <label><input type="radio" name="hdMode" value="primary" checked id="modeA"> <span id="modeALabel">Hifz</span></label>
+        <label id="modeBWrap"><input type="radio" name="hdMode" value="secondary" id="modeB"> <span id="modeBLabel">Dawra</span></label>
+      </div>
+      <p class="hint" id="selHint">Click a verse marker to start a range, then click another to finish it.</p>
+      <div class="page-bar">
+        <button type="button" class="btn small ghost" id="pagePrev">‹ Prev</button>
+        <span id="pageLabel" class="hint"></span>
+        <button type="button" class="btn small ghost" id="pageNext">Next ›</button>
+        <select id="qSurahJump" title="Jump to surah"></select>
+      </div>
+      <div id="verseArea" class="verse-area" dir="rtl"></div>
+      <div id="rangeChipsModal" class="chips" style="margin-top:10px"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  /* ---- state ---- */
+  var activeFormId = null;    // id of the form the modal is currently serving
+  var activeItem = null;      // 'qiraah' | 'hifz' | 'muraaja'
+  var entries = [];           // current working ranges for active form
+  var pendingStart = null;    // { surah, a }
+  var meta = null;
+  var totalPages = 0;
+  var current = 0;
+
+  /* ---- item config ---- */
+  var itemCfg = {
+    qiraah: { label: "Qira'ah", modes: ["Qira'ah"], modeKeys: ['qiraah'] },
+    hifz:   { label: 'Hifz & Dawra', modes: ['Hifz','Dawra'], modeKeys: ['hifz','dawra'] },
+    muraaja:{ label: 'Muraaja', modes: ['Muraaja'], modeKeys: ['muraaja'] },
+  };
+
+  /* ---- DOM refs ---- */
+  var modal       = document.getElementById('quranModal');
+  var verseArea   = document.getElementById('verseArea');
+  var pageLabel   = document.getElementById('pageLabel');
+  var surahJump   = document.getElementById('qSurahJump');
+  var selHint     = document.getElementById('selHint');
+  var pagePrev    = document.getElementById('pagePrev');
+  var pageNext    = document.getElementById('pageNext');
+  var chipsModal  = document.getElementById('rangeChipsModal');
+  var modalTitle  = document.getElementById('quranModalTitle');
+  var modeA       = document.getElementById('modeA');
+  var modeALabel  = document.getElementById('modeALabel');
+  var modeBWrap   = document.getElementById('modeBWrap');
+  var modeBLabel  = document.getElementById('modeBLabel');
+
+  function currentModeKey() {
+    var cfg = itemCfg[activeItem] || itemCfg.hifz;
+    var secondary = document.getElementById('modeB').checked;
+    return cfg.modeKeys[secondary && cfg.modeKeys.length > 1 ? 1 : 0];
+  }
+
+  /* ---- chip rendering ---- */
+  function renderChips() {
+    chipsModal.innerHTML = '';
+    entries.forEach(function (e, i) {
+      var chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.textContent = chipLabel(e.mode, e.surah, e.verse_start, e.verse_end);
+      var x = document.createElement('button');
+      x.type = 'button'; x.className = 'chip-x'; x.textContent = '×'; x.setAttribute('data-i', i);
+      chip.appendChild(x);
+      chipsModal.appendChild(chip);
+    });
+    syncFormChips();
+  }
+
+  function syncFormChips() {
+    if (!activeFormId) return;
+    var form = document.getElementById(activeFormId);
+    if (!form) return;
+    var hi = form.querySelector('.details-input');
+    if (hi) hi.value = JSON.stringify(entries);
+    var preview = document.querySelector('.chip-preview[data-form="' + activeFormId + '"]');
+    if (preview) {
+      preview.innerHTML = '';
+      entries.forEach(function (e) {
+        var chip = document.createElement('span');
+        chip.className = 'chip';
+        chip.textContent = chipLabel(e.mode, e.surah, e.verse_start, e.verse_end);
+        preview.appendChild(chip);
+      });
+    }
+  }
+
+  /* ---- open modal ---- */
+  function openModal(btn) {
+    activeFormId = btn.getAttribute('data-form');
+    activeItem   = btn.getAttribute('data-item') || 'hifz';
+    var form = document.getElementById(activeFormId);
+    // Load existing entries from the form's hidden input.
+    try { entries = JSON.parse(form.querySelector('.details-input').value || '[]'); } catch (e) { entries = []; }
+    pendingStart = null;
+
+    var cfg = itemCfg[activeItem] || itemCfg.hifz;
+    modalTitle.textContent = 'Virtual Quran — ' + cfg.label;
+    modeALabel.textContent = cfg.modes[0];
+    if (cfg.modes.length > 1) {
+      modeBLabel.textContent = cfg.modes[1];
+      modeBWrap.style.display = '';
+    } else {
+      modeBWrap.style.display = 'none';
+    }
+    modeA.checked = true;
+
+    renderChips();
+    modal.classList.add('show');
+    if (!meta) loadMeta(0); else { renderChips(); }
+  }
+
+  document.querySelectorAll('.open-quran').forEach(function (btn) {
+    btn.addEventListener('click', function () { openModal(btn); });
+  });
+
+  /* ---- close ---- */
+  document.getElementById('closeQuran').addEventListener('click', function () { modal.classList.remove('show'); });
+  modal.addEventListener('click', function (ev) { if (ev.target === modal) modal.classList.remove('show'); });
+
+  /* ---- chip delete (delegated) ---- */
+  document.addEventListener('click', function (ev) {
+    if (ev.target && ev.target.classList.contains('chip-x') && chipsModal.contains(ev.target)) {
+      entries.splice(Number(ev.target.getAttribute('data-i')), 1);
+      renderChips();
+    }
+  });
+
+  /* ---- mushaf loading ---- */
+  function loadMeta(pageToLoad) {
+    fetch('/sections/quran/pages', { credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        meta = data.pages;
+        totalPages = data.totalPages;
+        surahJump.innerHTML = '';
+        var seen = {};
+        meta.forEach(function (m) {
+          if (seen[m.surah]) return;
+          seen[m.surah] = true;
+          var o = document.createElement('option');
+          o.value = m.i;
+          o.textContent = m.name;
+          surahJump.appendChild(o);
+        });
+        showPage(pageToLoad);
+      });
+  }
+
+  surahJump.addEventListener('change', function () { showPage(Number(surahJump.value)); });
+  pagePrev.addEventListener('click', function () { if (current > 0) showPage(current - 1); });
+  pageNext.addEventListener('click', function () { if (current < totalPages - 1) showPage(current + 1); });
+
+  function showPage(i) {
+    if (!meta) return;
+    i = Math.min(Math.max(i, 0), totalPages - 1);
+    fetch('/sections/quran/page/' + i, { credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (p) {
+        current = i;
+        pageLabel.textContent = p.name + ' · ' + p.from + '–' + p.to + ' · page ' + (i + 1) + '/' + totalPages;
+        verseArea.innerHTML = '';
+        if (p.bismillah) {
+          var bism = document.createElement('div');
+          bism.className = 'bismillah'; bism.dir = 'rtl';
+          bism.textContent = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
+          verseArea.appendChild(bism);
+        }
+        p.verses.forEach(function (v) {
+          var row = document.createElement('div');
+          row.className = 'verse-row';
+          var mark = document.createElement('button');
+          mark.type = 'button'; mark.className = 'verse-marker';
+          mark.setAttribute('data-s', p.surah); mark.setAttribute('data-a', v.a);
+          mark.textContent = '﴿' + v.a + '﴾';
+          if (pendingStart && pendingStart.surah === p.surah && pendingStart.a === v.a) mark.classList.add('start');
+          var text = document.createElement('span');
+          text.className = 'verse-text'; text.dir = 'rtl';
+          text.textContent = v.text || '(verse ' + v.a + ')';
+          row.appendChild(mark); row.appendChild(text);
+          verseArea.appendChild(row);
+        });
+      });
+  }
+
+  /* ---- verse click — supports cross-surah ranges, prohibits backward ranges ---- */
+  //
+  // Global Quran position: surah * 100000 + ayah (all surahs have < 300 ayahs)
+  function qpos(s, a) { return s * 100000 + a; }
+
+  // Build a chip label given a surah number and verse range.
+  function chipLabel(modeKey, s, from, to) {
+    var name = '';
+    if (meta) {
+      var m = meta.find(function (m) { return m.surah === s && m.from === 1; }) || meta.find(function (m) { return m.surah === s; });
+      if (m) name = m.name;
+    }
+    if (!name) name = 'Surah ' + s;
+    return modeKey.charAt(0).toUpperCase() + modeKey.slice(1) + ' · ' + name + ' ' + from + '–' + to;
+  }
+
+  // Split a cross-surah selection into per-surah segments.
+  function splitRange(modeKey, startSurah, startAyah, endSurah, endAyah) {
+    var newEntries = [];
+    if (startSurah === endSurah) {
+      newEntries.push({ mode: modeKey, surah: startSurah, verse_start: startAyah, verse_end: endAyah });
+    } else {
+      // Start surah: from startAyah to last ayah of that surah.
+      var startMax = ayahsForSurah(startSurah);
+      newEntries.push({ mode: modeKey, surah: startSurah, verse_start: startAyah, verse_end: startMax });
+      // Middle surahs: whole surah.
+      for (var s = startSurah + 1; s < endSurah; s++) {
+        newEntries.push({ mode: modeKey, surah: s, verse_start: 1, verse_end: ayahsForSurah(s) });
+      }
+      // End surah: from ayah 1 to endAyah.
+      newEntries.push({ mode: modeKey, surah: endSurah, verse_start: 1, verse_end: endAyah });
+    }
+    return newEntries;
+  }
+
+  function ayahsForSurah(s) {
+    if (!meta) return 1;
+    // Find the last page of that surah — its `to` value is the last ayah.
+    var pages = meta.filter(function (m) { return m.surah === s; });
+    if (!pages.length) return 1;
+    return pages.reduce(function (max, m) { return m.to > max ? m.to : max; }, 0) || 1;
+  }
+
+  verseArea.addEventListener('click', function (ev) {
+    var m = ev.target.closest ? ev.target.closest('.verse-marker') : (ev.target.classList.contains('verse-marker') ? ev.target : null);
+    if (!m) return;
+    var surah = Number(m.getAttribute('data-s'));
+    var a = Number(m.getAttribute('data-a'));
+
+    if (!pendingStart) {
+      pendingStart = { surah: surah, a: a };
+      m.classList.add('start');
+      selHint.textContent = 'Range started at ' + surahLabel(surah) + ' verse ' + a + ' — now click an ending verse (must be later in the Quran).';
+      return;
+    }
+
+    // Prohibit backward ranges.
+    if (qpos(surah, a) < qpos(pendingStart.surah, pendingStart.a)) {
+      selHint.textContent = '⛔ That verse comes before your start. Click a verse that is after ' + surahLabel(pendingStart.surah) + ' verse ' + pendingStart.a + '.';
+      return;
+    }
+
+    // Same verse = single-verse range.
+    var newSegments = splitRange(currentModeKey(), pendingStart.surah, pendingStart.a, surah, a);
+    newSegments.forEach(function (seg) { entries.push(seg); });
+
+    var crossSurah = pendingStart.surah !== surah;
+    pendingStart = null;
+    [].forEach.call(verseArea.querySelectorAll('.verse-marker.start'), function (el) { el.classList.remove('start'); });
+    renderChips();
+    if (crossSurah) {
+      selHint.textContent = 'Range added across ' + newSegments.length + ' surah(s) ✓ — click another verse to start a new range.';
+    } else {
+      selHint.textContent = 'Range added ✓ — click another verse to start a new range, or close to return.';
+    }
+  });
+
+  function surahLabel(s) {
+    if (!meta) return 'Surah ' + s;
+    var m = meta.find(function (p) { return p.surah === s && p.from === 1; }) || meta.find(function (p) { return p.surah === s; });
+    return m ? m.name : 'Surah ' + s;
+  }
+
+  /* ---- form submit guard ---- */
+  document.querySelectorAll('.quran-log-form').forEach(function (form) {
+    form.addEventListener('submit', function (ev) {
+      var doneRadio = form.querySelector('input[name="done"]:checked');
+      if (!doneRadio || doneRadio.value !== 'yes') return; // Not done — no ranges needed
+      var hi = form.querySelector('.details-input');
+      var entries = [];
+      try { entries = JSON.parse(hi.value || '[]'); } catch (e) {}
+      if (entries.length === 0) {
+        ev.preventDefault();
+        var item = form.querySelector('input[name="item"]').value;
+        var label = item === 'hifz' ? 'Hifz & Dawra' : item === 'qiraah' ? "Qira'ah" : 'Muraaja';
+        alert('Please open the Virtual Quran and mark at least one verse range before saving ' + label + ' as done.');
+      }
+    });
+  });
+
+})();
+</script>
+
+<%- include('partials/footer') %>

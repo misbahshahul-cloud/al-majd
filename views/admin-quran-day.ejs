@@ -1,0 +1,44 @@
+<%- include('partials/header') %>
+<p class="kicker">Quran Class · Day editor</p>
+<h1><%= student.display_name || student.username %> — <%= date %></h1>
+
+<div class="cal-toolbar">
+  <a class="nav-link" href="/admin/quran/<%= student.id %>/calendar?month=<%= month %>">Back to calendar</a>
+</div>
+
+<form method="post" action="/admin/quran/<%= student.id %>/day">
+  <input type="hidden" name="date" value="<%= date %>">
+
+  <% items.forEach(function (it) { %>
+    <%
+      const has  = recMap.has(it.key);
+      const mode = !has ? 'none' : (recMap.get(it.key) === 1 ? 'done' : 'not');
+      // details is an array of {itemKey, line} objects — filter to this item
+      const itemDetails = details.filter(function (d) { return d.itemKey === it.key; });
+    %>
+    <section class="card">
+      <h2><%= it.label %></h2>
+
+      <% if (itemDetails.length) { %>
+        <div class="notice ok" style="margin-bottom:10px">
+          <strong>Verses studied:</strong>
+          <% itemDetails.forEach(function (d) { %>
+            <div><%= d.line %></div>
+          <% }) %>
+        </div>
+      <% } else if (has && recMap.get(it.key) === 1) { %>
+        <div class="notice" style="margin-bottom:10px">Done — no verse ranges recorded.</div>
+      <% } %>
+
+      <div class="radio-row">
+        <label><input type="radio" name="<%= it.key %>_mode" value="none" <%= mode === 'none' ? 'checked' : '' %>> No record</label>
+        <label><input type="radio" name="<%= it.key %>_mode" value="done" <%= mode === 'done' ? 'checked' : '' %>> Done</label>
+        <label><input type="radio" name="<%= it.key %>_mode" value="not"  <%= mode === 'not'  ? 'checked' : '' %>> Not done</label>
+      </div>
+    </section>
+  <% }) %>
+
+  <button type="submit">Save day</button>
+</form>
+
+<%- include('partials/footer') %>

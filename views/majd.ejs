@@ -1,0 +1,52 @@
+<%- include('partials/header') %>
+<p class="kicker">Section</p>
+<h1>Majd Dawa Classes</h1>
+<p class="arabic-accent">طَلَبُ الْعِلْمِ فَرِيضَةٌ عَلَى كُلِّ مُسْلِمٍ</p>
+
+<% subjects.forEach(function (s) { %>
+<section class="card">
+  <h2><%= s.label %></h2>
+  <% if (s.tests.length === 0) { %>
+    <p class="hint">No tests set for this subject yet.</p>
+  <% } else { %>
+    <table>
+      <tr><th>Test</th><th>Your mark</th><th>Out of</th><th>%</th></tr>
+      <% s.tests.forEach(function (t) { %>
+        <% const m = s.resultMap.get(t.id); %>
+        <tr>
+          <td><%= t.title %></td>
+          <td><%= m != null ? m : '—' %></td>
+          <td><%= t.max_mark %></td>
+          <td><%= m != null ? ((m / t.max_mark) * 100).toFixed(1) + '%' : '—' %></td>
+        </tr>
+      <% }) %>
+    </table>
+  <% } %>
+  <table style="margin-top:10px">
+    <tr>
+      <td><strong><%= s.label %> average</strong><% if (s.overridden) { %> <span class="badge amber">Manually set</span><% } %></td>
+      <td><strong><%= s.pct != null ? s.pct.toFixed(1) + '%' : 'No data yet' %></strong></td>
+    </tr>
+    <tr>
+      <td><%= s.label %> grade</td>
+      <td><%= s.grade || 'Not given yet' %></td>
+    </tr>
+  </table>
+</section>
+<% }) %>
+
+<section class="card">
+  <h2>Overall Majd Dawa Classes</h2>
+  <table>
+    <tr class="highlight">
+      <td><strong>Overall average (mean of all subjects)</strong></td>
+      <td><strong><%= overall != null ? overall.toFixed(1) + '%' : 'Not enough data yet' %></strong></td>
+    </tr>
+    <tr>
+      <td>Overall grade</td>
+      <td><%= overallGrade || 'Not given yet' %></td>
+    </tr>
+  </table>
+</section>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,78 @@
+<%- include('partials/header') %>
+<p class="kicker">Majd Dawa Classes · Student detail</p>
+<h1><%= student.display_name || student.username %></h1>
+
+<div class="cal-toolbar" style="margin-bottom:16px">
+  <a class="nav-link" href="/admin/majd">Back to Majd Dawa</a>
+</div>
+
+<% subs.forEach(function (s) { %>
+<section class="card">
+  <h2><%= s.label %></h2>
+
+  <% if (s.tests.length === 0) { %>
+    <p class="hint">No tests for this subject yet.</p>
+  <% } else { %>
+  <table>
+    <tr><th>Test</th><th>Max</th><th>Mark</th><th>%</th></tr>
+    <% s.tests.forEach(function (t) { %>
+      <% var m = s.rmap.get(t.id); %>
+      <tr>
+        <td><%= t.title %></td>
+        <td><%= t.max_mark %></td>
+        <td>
+          <form method="post" action="/admin/majd/results/<%= t.id %>/users/<%= student.id %>" class="inline">
+            <input type="number" class="cell-input" name="mark" min="0" max="<%= t.max_mark %>"
+              value="<%= m != null ? m : '' %>" placeholder="—" style="width:70px">
+            <button type="submit" class="btn small">Save</button>
+          </form>
+        </td>
+        <td><%= m != null ? ((m / t.max_mark) * 100).toFixed(1) + '%' : '—' %></td>
+      </tr>
+    <% }) %>
+  </table>
+  <% } %>
+
+  <div style="margin-top:12px">
+    <strong>Auto average:</strong> <%= s.auto != null ? s.auto.toFixed(1) + '%' : 'No data' %>
+    <% if (s.overridden) { %><span class="badge amber">Overridden: <%= s.pct.toFixed(1) %>%</span><% } %>
+  </div>
+
+  <form method="post" action="/admin/majd/meta/<%= student.id %>/<%= s.key %>" class="inline-form"
+        style="margin-top:10px"
+        onsubmit="
+          var ov = this.querySelector('[name=pct_override]');
+          if (ov && ov.value !== '') {
+            return confirm('Manually override the auto-calculated average for ' + '<%= s.label %>' + '? The calculated value is ' + '<%= s.auto != null ? s.auto.toFixed(1) + '%' : 'none' %>' + '.');
+          }
+          return true;
+        ">
+    <label>Override % (leave blank to use auto)
+      <input type="number" name="pct_override" min="0" max="100" step="0.1"
+        value="<%= s.overridden ? s.pct.toFixed(1) : '' %>" placeholder="auto"
+        style="width:90px">
+    </label>
+    <label>Grade
+      <input name="grade" class="cell-input cell-input-grade" value="<%= s.grade || '' %>" placeholder="A–F">
+    </label>
+    <button type="submit" class="btn small">Save</button>
+    <% if (s.overridden) { %>
+      <button type="submit" class="btn small ghost" onclick="this.form.querySelector('[name=pct_override]').value = ''; return true;">Clear override</button>
+    <% } %>
+  </form>
+</section>
+<% }) %>
+
+<section class="card">
+  <h2>Overall</h2>
+  <p><strong>Overall average (mean of subjects with data):</strong>
+    <%= overall != null ? overall.toFixed(1) + '%' : 'Not enough data' %></p>
+  <form method="post" action="/admin/majd/overall/<%= student.id %>" class="inline-form">
+    <label>Overall grade
+      <input name="grade" class="cell-input cell-input-grade" value="<%= overallGrade || '' %>" placeholder="A–F">
+    </label>
+    <button type="submit" class="btn small">Save</button>
+  </form>
+</section>
+
+<%- include('partials/footer') %>

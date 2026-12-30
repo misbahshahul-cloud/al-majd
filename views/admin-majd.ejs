@@ -1,0 +1,77 @@
+<%- include('partials/header') %>
+<p class="kicker">Majd Dawa Classes</p>
+<h1>Majd Dawa Classes</h1>
+
+<section class="card">
+  <h2>Create a test</h2>
+  <form method="post" action="/admin/majd/tests" class="inline-form">
+    <label>Subject
+      <select name="subject">
+        <% [
+          {key:'saraf',label:'Saraf'}, {key:'fiqh',label:'Fiqh'},
+          {key:'thazkiya',label:'Thazkiya'}, {key:'lugah',label:'Lugah Arabia'}
+        ].forEach(function (s) { %>
+          <option value="<%= s.key %>"><%= s.label %></option>
+        <% }) %>
+      </select>
+    </label>
+    <label>Title <input name="title" placeholder="Test name" required></label>
+    <label>Max mark <input type="number" name="max_mark" min="1" value="100" style="width:80px"></label>
+    <button type="submit">Create test</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>All tests</h2>
+  <% if (tests.length === 0) { %><p>No tests yet.</p><% } else { %>
+  <table>
+    <tr><th>Subject</th><th>Title</th><th>Max</th><th>Created</th><th></th></tr>
+    <% tests.forEach(function (t) { %>
+      <tr>
+        <td><%= subjects.find(function (s) { return s.key === t.subject; }).label %></td>
+        <td><%= t.title %></td>
+        <td><%= t.max_mark %></td>
+        <td><%= t.created_at.slice(0,10) %></td>
+        <td>
+          <form method="post" action="/admin/majd/tests/<%= t.id %>/delete" class="inline"
+                onsubmit="return confirm('Delete this test and all its results?')">
+            <button type="submit" class="btn small danger">Delete</button>
+          </form>
+        </td>
+      </tr>
+    <% }) %>
+  </table>
+  <% } %>
+</section>
+
+<section class="card">
+  <h2>Students</h2>
+  <% if (rows.length === 0) { %><p>No students yet.</p><% } else { %>
+  <table>
+    <tr>
+      <th>Student</th>
+      <% subjects.forEach(function (s) { %><th><%= s.label %> %</th><th>Grade</th><% }) %>
+      <th>Overall %</th><th>Overall grade</th><th></th>
+    </tr>
+    <% rows.forEach(function (r) { %>
+      <tr>
+        <td><a class="nav-link" href="/admin/majd/students/<%= r.id %>"><%= r.display_name || r.username %></a></td>
+        <% r.subs.forEach(function (s) { %>
+          <td><%= s.pct != null ? s.pct.toFixed(1) + '%' : '—' %><% if (s.overridden) { %> <span class="badge amber" title="Manually set">M</span><% } %></td>
+          <td><%= s.grade || '—' %></td>
+        <% }) %>
+        <td><%= r.overall != null ? r.overall.toFixed(1) + '%' : '—' %></td>
+        <td>
+          <form method="post" action="/admin/majd/overall/<%= r.id %>" class="inline">
+            <input class="cell-input cell-input-grade" name="grade" value="<%= r.overallGrade || '' %>" placeholder="A–F">
+            <button type="submit" class="btn small">Save</button>
+          </form>
+        </td>
+        <td><a class="btn small ghost" href="/admin/majd/students/<%= r.id %>">Detail</a></td>
+      </tr>
+    <% }) %>
+  </table>
+  <% } %>
+</section>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,30 @@
+<%- include('partials/header') %>
+<p class="kicker">Section</p>
+<h1>Personal Development</h1>
+<p class="arabic-accent">إِنَّ اللَّهَ يُحِبُّ إِذَا عَمِلَ أَحَدُكُمْ عَمَلًا أَنْ يُتْقِنَهُ</p>
+
+<section class="card">
+  <h2>Your marks</h2>
+  <table>
+    <tr><th>Area</th><th>Mark</th><th>Out of</th></tr>
+    <% fields.forEach(function (f) { %>
+      <tr>
+        <td><%= f.label %></td>
+        <td><%= pd[f.key] != null ? pd[f.key] : 'Not marked yet' %></td>
+        <td><%= f.max %></td>
+      </tr>
+    <% }) %>
+    <tr class="highlight">
+      <td><strong>Total</strong></td>
+      <td><strong><%= total !== null ? total + ' / 100' : 'Not fully marked yet' %></strong></td>
+      <td>100</td>
+    </tr>
+    <tr>
+      <td>Grade</td>
+      <td><%= pd.grade ? pd.grade : 'Not given yet' %></td>
+      <td></td>
+    </tr>
+  </table>
+</section>
+
+<%- include('partials/footer') %>

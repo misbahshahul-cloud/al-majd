@@ -1,0 +1,41 @@
+<%- include('partials/header') %>
+<p class="kicker">Career Activities</p>
+<h1>Career Activities marks</h1>
+
+<div class="cal-toolbar" style="margin-bottom:16px">
+  <% months.forEach(function (m) { %><a class="nav-link<%= m === month ? ' active-month' : '' %>" href="/admin/career?month=<%= m %>"><%= m %></a><% }) %>
+</div>
+
+<section class="card">
+  <% if (rows.length === 0) { %><p>No students yet.</p><% } else { %>
+  <table>
+    <tr>
+      <th>Student</th>
+      <% fields.forEach(function (f) { %><th><%= f.label %> /<%= f.max %></th><% }) %>
+      <th>Total /100</th>
+      <th>Grade</th>
+      <th></th>
+    </tr>
+    <% rows.forEach(function (r) { %>
+      <tr>
+        <td><%= r.display_name || r.username %></td>
+        <% fields.forEach(function (f) { %>
+          <td><input form="ca-<%= r.id %>" class="cell-input" name="<%= f.key %>"
+              value="<%= r.ca[f.key] != null ? r.ca[f.key] : '' %>" placeholder="/<%= f.max %>"></td>
+        <% }) %>
+        <td><strong><%= r.total !== null ? r.total + ' / 100' : '—' %></strong></td>
+        <td><input form="ca-<%= r.id %>" class="cell-input cell-input-grade" name="grade"
+            value="<%= r.ca.grade || '' %>" placeholder="A–F"></td>
+        <td class="row-save">
+          <form id="ca-<%= r.id %>" method="post" action="/admin/career/users/<%= r.id %>" class="inline">
+            <input type="hidden" name="month" value="<%= month %>">
+            <button type="submit" class="btn small">Save</button>
+          </form>
+        </td>
+      </tr>
+    <% }) %>
+  </table>
+  <% } %>
+</section>
+
+<%- include('partials/footer') %>

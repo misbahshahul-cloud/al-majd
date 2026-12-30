@@ -1,0 +1,69 @@
+<%- include('partials/header') %>
+<p class="kicker">Al Azhar University</p>
+<h1>Students &amp; attendance</h1>
+
+<div class="cal-toolbar" style="margin-bottom:16px">
+  <% const months = []; for (var mi = 5; mi >= 0; mi--) { var md = new Date(); md.setDate(1); md.setMonth(md.getMonth() - mi); months.push(md.getFullYear() + '-' + String(md.getMonth()+1).padStart(2,'0')); } %>
+  <% months.forEach(function (m) { %><a class="nav-link<%= m === month ? ' active-month' : '' %>" href="/admin?month=<%= m %>"><%= m %></a><% }) %>
+</div>
+
+<section class="card">
+  <h2>Absence reasons awaiting review</h2>
+  <% if (pending.length === 0) { %><p>Nothing pending.</p><% } else { %>
+  <table>
+    <tr><th>Student</th><th>Type</th><th>Date</th><th>Reason</th><th>Decision</th></tr>
+    <% pending.forEach(function (p) { %>
+      <tr>
+        <td><%= p.display_name || p.username %></td>
+        <td><%= p.kind === 'class' ? 'Class' : 'Tuition' %></td>
+        <td><%= p.date %></td>
+        <td><%= p.reason %></td>
+        <td class="actions">
+          <form method="post" action="/admin/attendance/<%= p.id %>/review" class="inline">
+            <input type="hidden" name="decision" value="approve">
+            <button type="submit" class="ok">Approve</button>
+          </form>
+          <form method="post" action="/admin/attendance/<%= p.id %>/review" class="inline">
+            <input type="hidden" name="decision" value="disapprove">
+            <button type="submit" class="danger">Disapprove</button>
+          </form>
+        </td>
+      </tr>
+    <% }) %>
+  </table>
+  <% } %>
+</section>
+
+<section class="card">
+  <h2>Students — Al Azhar University</h2>
+  <% if (rows.length === 0) { %><p>No students yet. Create one above.</p><% } else { %>
+  <table>
+    <tr>
+      <th>Student</th><th>Username</th><th>Class att.</th><th>Tuition att.</th><th>Study /20</th>
+      <th>Overall</th><th>Grade</th><th>Calendar</th><th></th>
+    </tr>
+    <% rows.forEach(function (r) { %>
+      <tr>
+        <td><%= r.display_name || r.username %></td>
+        <td><%= r.username %></td>
+        <td><%= r.summary.classPct === null ? '—' : r.summary.classPct.toFixed(1) + '%' %></td>
+        <td><%= !r.showTuition ? '—' : (r.summary.tuitionPct === null ? 'No data' : r.summary.tuitionPct.toFixed(1) + '%') %></td>
+        <td><input form="row-<%= r.id %>" class="cell-input" name="study" size="3" value="<%= r.study === '' ? '' : r.study %>" placeholder="/20"></td>
+        <td><%= r.summary.overall === null ? '—' : r.summary.overall.toFixed(1) + ' / 100' %></td>
+        <td><input form="row-<%= r.id %>" class="cell-input cell-input-grade" name="grade" size="4" value="<%= r.grade %>" placeholder="A–F"></td>
+        <td>
+          <a class="btn small ghost" href="/admin/azhar/<%= r.id %>/calendar">Calendar</a>
+        </td>
+        <td class="row-save">
+          <form id="row-<%= r.id %>" method="post" action="/admin/users/<%= r.id %>/row" class="inline">
+            <input type="hidden" name="month" value="<%= month %>">
+            <button type="submit" class="btn small">Save</button>
+          </form>
+        </td>
+      </tr>
+    <% }) %>
+  </table>
+  <% } %>
+</section>
+
+<%- include('partials/footer') %>

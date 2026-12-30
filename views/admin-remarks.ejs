@@ -1,0 +1,40 @@
+<%- include('partials/header') %>
+<p class="kicker">Administration · Student remarks</p>
+<h1>Remarks — <%= student.display_name || student.username %></h1>
+
+<div class="cal-toolbar" style="margin-bottom:16px">
+  <a class="nav-link" href="/admin/administration">Back to administration</a>
+</div>
+
+<section class="card">
+  <h2>Add a remark</h2>
+  <form method="post" action="/admin/students/<%= student.id %>/remarks">
+    <label>Remark
+      <textarea name="remark" rows="3" placeholder="Write your remark here…"></textarea>
+    </label>
+    <button type="submit">Save remark</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Remarks history</h2>
+  <% if (remarks.length === 0) { %>
+    <p>No remarks yet.</p>
+  <% } else { %>
+    <% remarks.forEach(function (r) { %>
+      <div class="remark-row">
+        <div class="remark-meta">
+          <span class="badge green"><%= r.by_name %></span>
+          <span class="hint"><%= r.created_at.replace('T',' ').slice(0,16) %></span>
+        </div>
+        <p class="remark-text"><%= r.remark %></p>
+        <form method="post" action="/admin/students/<%= student.id %>/remarks/<%= r.id %>/delete" class="inline"
+              onsubmit="return confirm('Delete this remark?')">
+          <button type="submit" class="btn small danger">Delete</button>
+        </form>
+      </div>
+    <% }) %>
+  <% } %>
+</section>
+
+<%- include('partials/footer') %>

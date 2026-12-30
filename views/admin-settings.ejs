@@ -1,0 +1,37 @@
+<%- include('partials/header') %>
+<p class="kicker">Administration · Student settings</p>
+<h1><%= student.display_name || student.username %></h1>
+<p>Username: <%= student.username %></p>
+
+<form method="post" action="/admin/students/<%= student.id %>/settings">
+  <section class="card">
+    <h2>Al Azhar University</h2>
+    <label class="check-row">
+      <input type="checkbox" name="show_tuition" <%= showTuition ? 'checked' : '' %>>
+      This student attends tuition — show tuition attendance in their Al Azhar section
+    </label>
+  </section>
+
+  <section class="card">
+    <h2>Quran Class</h2>
+    <label class="check-row">
+      <input type="checkbox" name="quran_qiraah" <%= quran.qiraah ? 'checked' : '' %>>
+      Qira&rsquo;ah — this student logs Qira&rsquo;ah (20% of the Quran mark)
+    </label>
+    <label class="check-row">
+      <input type="checkbox" name="quran_hifz" <%= quran.hifz ? 'checked' : '' %>>
+      Hifz &amp; Dawra — this student logs Hifz &amp; Dawra (40% of the Quran mark)
+    </label>
+    <label class="check-row">
+      <input type="checkbox" name="quran_muraaja" <%= quran.muraaja ? 'checked' : '' %>>
+      Muraaja — this student logs Muraaja (40% of the Quran mark)
+    </label>
+  </section>
+
+  <div class="cal-toolbar">
+    <a class="nav-link" href="/admin/administration">Back to administration</a>
+  </div>
+  <button type="submit">Save settings</button>
+</form>
+
+<%- include('partials/footer') %>

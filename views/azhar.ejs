@@ -1,0 +1,189 @@
+<%- include('partials/header') %>
+<p class="kicker">Section</p>
+<h1>Al Azhar University</h1>
+<p class="arabic-accent">وَقُل رَّبِّ زِدْنِي عِلْمًا</p>
+
+<% if (saved) { %><div class="notice ok">Saved.</div><% } %>
+<% if (typeof lockedMsg !== 'undefined' && lockedMsg) { %><div class="notice alert"><%= lockedMsg %></div><% } %>
+<% if (typeof reasonNeed !== 'undefined' && reasonNeed) { %><div class="notice alert">You marked yourself absent but did not give a reason. Nothing was saved — write a reason and try again.</div><% } %>
+
+<% var readOnly = typeof isReadOnly !== 'undefined' && isReadOnly; %>
+
+<%
+function statusBadge(status) {
+  if (status === 'approved')     return '<span class="badge green">Approved</span>';
+  if (status === 'disapproved')  return '<span class="badge red">Disapproved</span>';
+  if (status === 'pending')      return '<span class="badge amber">Pending review</span>';
+  return '';
+}
+%>
+
+<% dayCards.forEach(function (dc) { %>
+  <%
+  var dayLabel = dc.isToday ? 'Today (' + dc.date + ')' : dc.date;
+  if (readOnly && !dc.classRec && (!showTuition || !dc.tuitionRec)) return; // parents skip empty days
+  // Skip days older than 3 days with no record — nothing actionable or informative
+  if (!dc.editable && !dc.classRec && (!showTuition || !dc.tuitionRec)) return;
+  function selAttended(kind, rec) {
+    if (typeof form !== 'undefined' && form && form.kind === kind && form.date === dc.date) return form.attended === 'yes';
+    if (rec) return rec.attended === 1;
+    return true;
+  }
+  function selReason(kind, rec) {
+    if (typeof form !== 'undefined' && form && form.kind === kind && form.date === dc.date) return form.reason || '';
+    if (rec && rec.reason) return rec.reason;
+    return '';
+  }
+  %>
+
+  <%# Class attendance card for this day %>
+  <% if (!dc.classRec) { %>
+    <% if (!readOnly) { %><div class="notice alert">You have not logged class attendance for <%= dayLabel %>.</div><% } %>
+  <% } %>
+  <section class="card">
+    <h2>Class attendance — <%= dayLabel %></h2>
+    <% if (dc.classLocked) { %>
+      <% if (!dc.editable) { %>
+        <div class="notice">This entry is locked — only your teacher can change it.</div>
+      <% } else { %>
+        <div class="notice">Reviewed by the admin and cannot be changed.</div>
+      <% } %>
+      <% if (dc.classRec) { %>
+        <p><strong><%= dc.classRec.attended === 1 ? 'Attended' : 'Absent' %></strong>
+          <% if (dc.classRec.reason) { %> — <%= dc.classRec.reason %><% } %>
+          <%- statusBadge(dc.classRec.reason_status) %></p>
+      <% } %>
+    <% } else { %>
+      <form method="post" action="/sections/azhar/attendance">
+        <input type="hidden" name="kind" value="class">
+        <input type="hidden" name="date" value="<%= dc.date %>">
+        <% if (typeof isReadOnly !== 'undefined' && isReadOnly) { %>
+          <div class="notice">View only — parents cannot edit attendance.</div>
+          <% if (dc.classRec) { %>
+            <p><strong><%= dc.classRec.attended === 1 ? 'Attended' : 'Absent' %></strong>
+              <% if (dc.classRec.reason) { %> — <%= dc.classRec.reason %><% } %>
+              <%- statusBadge(dc.classRec.reason_status) %></p>
+          <% } else { %><p>No record.</p><% } %>
+        <% } else { %>
+        <div class="radio-row">
+          <label><input type="radio" name="attended" value="yes" <%= selAttended('class', dc.classRec) ? 'checked' : '' %>> Attended</label>
+          <label><input type="radio" name="attended" value="no"  <%= !selAttended('class', dc.classRec) ? 'checked' : '' %>> Absent</label>
+        </div>
+        <label>Reason if absent:
+          <textarea name="reason" rows="2" placeholder="Reason for absence"><%= selReason('class', dc.classRec) %></textarea>
+        </label>
+        <button type="submit">Save class attendance</button>
+        <% } %>
+      </form>
+    <% } %>
+  </section>
+
+  <%# Tuition attendance card for this day (if enabled) %>
+  <% if (showTuition) { %>
+    <% if (!dc.tuitionRec) { %>
+      <% if (!readOnly) { %><div class="notice alert">You have not logged tuition attendance for <%= dayLabel %>.</div><% } %>
+    <% } %>
+    <section class="card">
+      <h2>Tuition attendance — <%= dayLabel %></h2>
+      <% if (dc.tuitionLocked) { %>
+        <% if (!dc.editable) { %>
+          <div class="notice">This entry is locked — only your teacher can change it.</div>
+        <% } else { %>
+          <div class="notice">Reviewed by the admin and cannot be changed.</div>
+        <% } %>
+        <% if (dc.tuitionRec) { %>
+          <p><strong><%= dc.tuitionRec.attended === 1 ? 'Attended' : 'Absent' %></strong>
+            <% if (dc.tuitionRec.reason) { %> — <%= dc.tuitionRec.reason %><% } %>
+            <%- statusBadge(dc.tuitionRec.reason_status) %></p>
+        <% } %>
+      <% } else { %>
+        <form method="post" action="/sections/azhar/attendance">
+          <input type="hidden" name="kind" value="tuition">
+          <input type="hidden" name="date" value="<%= dc.date %>">
+          <% if (typeof isReadOnly !== 'undefined' && isReadOnly) { %>
+            <div class="notice">View only — parents cannot edit attendance.</div>
+            <% if (dc.tuitionRec) { %>
+              <p><strong><%= dc.tuitionRec.attended === 1 ? 'Attended' : 'Absent' %></strong>
+                <% if (dc.tuitionRec.reason) { %> — <%= dc.tuitionRec.reason %><% } %>
+                <%- statusBadge(dc.tuitionRec.reason_status) %></p>
+            <% } else { %><p>No record.</p><% } %>
+          <% } else { %>
+          <div class="radio-row">
+            <label><input type="radio" name="attended" value="yes" <%= selAttended('tuition', dc.tuitionRec) ? 'checked' : '' %>> Attended</label>
+            <label><input type="radio" name="attended" value="no"  <%= !selAttended('tuition', dc.tuitionRec) ? 'checked' : '' %>> Absent</label>
+          </div>
+          <label>Reason if absent:
+            <textarea name="reason" rows="2" placeholder="Reason for absence"><%= selReason('tuition', dc.tuitionRec) %></textarea>
+          </label>
+          <button type="submit">Save tuition attendance</button>
+          <% } %>
+        </form>
+      <% } %>
+    </section>
+  <% } %>
+<% }) %>
+
+<section class="card">
+  <h2>Your marks</h2>
+  <table>
+    <tr><th>Item</th><th>Result</th></tr>
+    <tr>
+      <td>Class attendance</td>
+      <td><%= summary.classPct === null ? 'No data yet' : summary.classPct.toFixed(1) + '%' %></td>
+    </tr>
+    <tr>
+      <td>Study (out of 20)</td>
+      <td><%= summary.studyMark == null ? 'Not marked yet' : summary.studyMark + ' / 20 (' + summary.studyPct.toFixed(1) + '%)' %></td>
+    </tr>
+    <% if (showTuition) { %>
+    <tr>
+      <td>Tuition attendance (informational, not counted in overall)</td>
+      <td><%= summary.tuitionPct === null ? 'No data yet' : summary.tuitionPct.toFixed(1) + '%' %></td>
+    </tr>
+    <% } %>
+    <tr class="highlight">
+      <td><strong>Overall Al Azhar mark</strong> (80% class + 20% study)</td>
+      <td><strong><%= summary.overall === null ? 'Not enough data yet' : summary.overall.toFixed(1) + ' / 100' %></strong></td>
+    </tr>
+    <tr>
+      <td>Overall grade from your teacher</td>
+      <td><%= summary.grade ? summary.grade : 'Not given yet' %></td>
+    </tr>
+  </table>
+</section>
+
+<% if (classHistory.length > 0) { %>
+<section class="card">
+  <h2>Class attendance — older history</h2>
+  <table>
+    <tr><th>Date</th><th>Attended</th><th>Reason</th><th>Status</th></tr>
+    <% classHistory.forEach(function (r) { %>
+      <tr>
+        <td><%= r.date %></td>
+        <td><%= r.attended === 1 ? 'Yes' : 'No' %></td>
+        <td><%= r.reason || '' %></td>
+        <td><%- statusBadge(r.reason_status) || r.reason_status %></td>
+      </tr>
+    <% }) %>
+  </table>
+</section>
+<% } %>
+
+<% if (showTuition && tuitionHistory.length > 0) { %>
+<section class="card">
+  <h2>Tuition attendance — older history</h2>
+  <table>
+    <tr><th>Date</th><th>Attended</th><th>Reason</th><th>Status</th></tr>
+    <% tuitionHistory.forEach(function (r) { %>
+      <tr>
+        <td><%= r.date %></td>
+        <td><%= r.attended === 1 ? 'Yes' : 'No' %></td>
+        <td><%= r.reason || '' %></td>
+        <td><%- statusBadge(r.reason_status) || r.reason_status %></td>
+      </tr>
+    <% }) %>
+  </table>
+</section>
+<% } %>
+
+<%- include('partials/footer') %>

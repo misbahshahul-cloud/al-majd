@@ -1,0 +1,63 @@
+<%- include('partials/header') %>
+<p class="kicker">Al Azhar University · Attendance editor</p>
+<h1><%= student.display_name || student.username %> — <%= date %></h1>
+
+<div class="cal-toolbar">
+  <a class="nav-link" href="/admin/azhar/<%= student.id %>/calendar?month=<%= month %>">Back to calendar</a>
+</div>
+
+<form method="post" action="/admin/azhar/<%= student.id %>/day">
+  <input type="hidden" name="date" value="<%= date %>">
+
+  <section class="card">
+    <h2>Class attendance</h2>
+    <%
+      const classMode = classRec ? (classRec.attended === 1 ? 'yes' : 'no') : 'none';
+      const classStatus = classRec && classRec.reason_status ? classRec.reason_status : 'pending';
+    %>
+    <div class="radio-row">
+      <label><input type="radio" name="class_mode" value="none" <%= classMode === 'none' ? 'checked' : '' %>> No record</label>
+      <label><input type="radio" name="class_mode" value="yes" <%= classMode === 'yes' ? 'checked' : '' %>> Attended</label>
+      <label><input type="radio" name="class_mode" value="no" <%= classMode === 'no' ? 'checked' : '' %>> Absent</label>
+    </div>
+    <label>Reason (used when absent):
+      <textarea name="class_reason" rows="2" placeholder="Reason for absence"><%= classRec && classRec.reason ? classRec.reason : '' %></textarea>
+    </label>
+    <label>Review status for the reason:
+      <select name="class_status">
+        <% ['pending', 'approved', 'disapproved'].forEach(function (s) { %>
+          <option value="<%= s %>" <%= classStatus === s ? 'selected' : '' %>><%= s %></option>
+        <% }) %>
+      </select>
+    </label>
+  </section>
+
+  <% if (showTuition) { %>
+  <section class="card">
+    <h2>Tuition attendance</h2>
+    <%
+      const tuitionMode = tuitionRec ? (tuitionRec.attended === 1 ? 'yes' : 'no') : 'none';
+      const tuitionStatus = tuitionRec && tuitionRec.reason_status ? tuitionRec.reason_status : 'pending';
+    %>
+    <div class="radio-row">
+      <label><input type="radio" name="tuition_mode" value="none" <%= tuitionMode === 'none' ? 'checked' : '' %>> No record</label>
+      <label><input type="radio" name="tuition_mode" value="yes" <%= tuitionMode === 'yes' ? 'checked' : '' %>> Attended</label>
+      <label><input type="radio" name="tuition_mode" value="no" <%= tuitionMode === 'no' ? 'checked' : '' %>> Absent</label>
+    </div>
+    <label>Reason (used when absent):
+      <textarea name="tuition_reason" rows="2" placeholder="Reason for absence"><%= tuitionRec && tuitionRec.reason ? tuitionRec.reason : '' %></textarea>
+    </label>
+    <label>Review status for the reason:
+      <select name="tuition_status">
+        <% ['pending', 'approved', 'disapproved'].forEach(function (s) { %>
+          <option value="<%= s %>" <%= tuitionStatus === s ? 'selected' : '' %>><%= s %></option>
+        <% }) %>
+      </select>
+    </label>
+  </section>
+  <% } %>
+
+  <button type="submit">Save day</button>
+</form>
+
+<%- include('partials/footer') %>

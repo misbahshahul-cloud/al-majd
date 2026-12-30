@@ -1,0 +1,43 @@
+<%- include('partials/header') %>
+<p class="kicker">Personal Development</p>
+<h1>Personal Development marks</h1>
+
+<div class="cal-toolbar" style="margin-bottom:16px">
+  <% const months = []; for (var mi = 5; mi >= 0; mi--) { var md = new Date(); md.setDate(1); md.setMonth(md.getMonth() - mi); months.push(md.getFullYear() + '-' + String(md.getMonth()+1).padStart(2,'0')); } %>
+  <% months.forEach(function (m) { %><a class="nav-link<%= m === month ? ' active-month' : '' %>" href="/admin/personal?month=<%= m %>"><%= m %></a><% }) %>
+</div>
+
+<section class="card">
+  <% if (rows.length === 0) { %><p>No students yet.</p><% } else { %>
+  <table>
+    <tr>
+      <th>Student</th>
+      <% fields.forEach(function (f) { %><th><%= f.label %> /<%= f.max %></th><% }) %>
+      <th>Total /100</th>
+      <th>Grade</th>
+      <th></th>
+    </tr>
+    <% rows.forEach(function (r) { %>
+      <tr>
+        <td><%= r.display_name || r.username %></td>
+        <% fields.forEach(function (f) { %>
+          <td><input form="pd-<%= r.id %>" class="cell-input" name="<%= f.key %>"
+              value="<%= r.pd[f.key] != null ? r.pd[f.key] : '' %>"
+              placeholder="/<%= f.max %>"></td>
+        <% }) %>
+        <td><strong><%= r.total !== null ? r.total + ' / 100' : '—' %></strong></td>
+        <td><input form="pd-<%= r.id %>" class="cell-input cell-input-grade" name="grade"
+            value="<%= r.pd.grade || '' %>" placeholder="A–F"></td>
+        <td class="row-save">
+          <form id="pd-<%= r.id %>" method="post" action="/admin/personal/users/<%= r.id %>" class="inline">
+            <input type="hidden" name="month" value="<%= month %>">
+            <button type="submit" class="btn small">Save</button>
+          </form>
+        </td>
+      </tr>
+    <% }) %>
+  </table>
+  <% } %>
+</section>
+
+<%- include('partials/footer') %>

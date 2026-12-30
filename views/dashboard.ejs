@@ -1,0 +1,34 @@
+<%- include('partials/header') %>
+
+<div class="portal-wrap">
+
+  <div class="portal-hero">
+    <div class="portal-bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+    <h1 class="portal-title">Welcome, <%= user.display_name || user.username %></h1>
+    <p class="portal-sub">
+      <%= isAdmin ? 'Al Majd Portal · Administration' : (isParent ? 'Al Majd Portal · Parent view' : 'Al Majd Portal · Student dashboard') %>
+    </p>
+  </div>
+
+  <div class="portal-grid">
+    <% sections.forEach(function (s, i) { %>
+      <% if (s.href) { %>
+        <a class="portal-card" href="<%= s.href %>" style="--card-i:<%= i %>">
+          <% if (s.alert) { %>
+            <span class="portal-alert" title="Action required today"></span>
+          <% } %>
+          <span class="portal-name"><%= s.name %></span>
+          <span class="portal-arrow">→</span>
+        </a>
+      <% } else { %>
+        <div class="portal-card locked" style="--card-i:<%= i %>">
+          <span class="portal-name"><%= s.name %></span>
+          <span class="portal-soon">Coming soon</span>
+        </div>
+      <% } %>
+    <% }) %>
+  </div>
+
+</div>
+
+<%- include('partials/footer') %>

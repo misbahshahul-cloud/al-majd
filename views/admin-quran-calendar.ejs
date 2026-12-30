@@ -1,0 +1,61 @@
+<%- include('partials/header') %>
+<p class="kicker">Quran Class · Tasks</p>
+<h1><%= student.display_name || student.username %> — <%= monthLabel %></h1>
+
+<div class="cal-toolbar">
+  <a class="nav-link" href="/admin/quran/<%= student.id %>/calendar?month=<%= prevMonth %>">‹ Previous</a>
+  <a class="nav-link" href="/admin/quran/<%= student.id %>/calendar">Today</a>
+  <a class="nav-link" href="/admin/quran/<%= student.id %>/calendar?month=<%= nextMonth %>">Next ›</a>
+  <a class="nav-link" href="/admin/quran">Back to Quran Class</a>
+</div>
+
+<div class="legend"><span class="legend-item">Click any day to view ranges and edit tasks.</span></div>
+
+<div class="legend">
+  <% items.forEach(function (it, i) { %>
+    <span class="legend-item"><span class="dot q<%= i + 1 %>"></span> Done: <%= it.label %></span>
+  <% }) %>
+  <span class="legend-item"><span class="dot qmiss"></span> Missed task</span>
+</div>
+
+<div class="cal">
+  <% ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(function (d) { %><div class="dow"><%= d %></div><% }) %>
+  <% cells.forEach(function (c) { %>
+    <% if (c.blank) { %>
+      <div class="cell blank"></div>
+    <% } else { %>
+      <%
+        // detailsByDate[date][itemKey] = [strings]
+        const dayDetails = detailsByDate[c.date] || {};
+        const lines = items.map(function (it) {
+          const st = byKey.get(c.date + '|' + it.key);
+          if (st === undefined) return it.label + ': no record';
+          let line = it.label + ': ' + (st ? 'done' : 'missed');
+          const ranges = dayDetails[it.key];
+          if (st && ranges && ranges.length) {
+            line += ' (' + ranges.join('; ') + ')';
+          }
+          return line;
+        });
+        const cellTitle = lines.join(' | ');
+      %>
+      <a class="cell<%= c.date === today ? ' today' : '' %>"
+         href="/admin/quran/<%= student.id %>/day?date=<%= c.date %>"
+         title="Click to view/edit — <%= cellTitle %>">
+        <span class="daynum"><%= c.day %></span>
+        <div class="dots">
+          <% items.forEach(function (it, i) { %>
+            <% const st = byKey.get(c.date + '|' + it.key); %>
+            <% if (st !== undefined) { %><span class="dot <%= st ? 'q' + (i + 1) : 'qmiss' %>"></span><% } %>
+          <% }) %>
+        </div>
+        <div class="day-info">
+          <div class="day-info-date"><%= c.date %></div>
+          <% lines.forEach(function (l) { %><div><%= l %></div><% }) %>
+        </div>
+      </a>
+    <% } %>
+  <% }) %>
+</div>
+
+<%- include('partials/footer') %>

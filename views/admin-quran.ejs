@@ -1,0 +1,40 @@
+<%- include('partials/header') %>
+<p class="kicker">Quran Class</p>
+<h1>Students &amp; Quran tasks</h1>
+
+<div class="cal-toolbar" style="margin-bottom:16px">
+  <% const months = []; for (var mi = 5; mi >= 0; mi--) { var md = new Date(); md.setDate(1); md.setMonth(md.getMonth() - mi); months.push(md.getFullYear() + '-' + String(md.getMonth()+1).padStart(2,'0')); } %>
+  <% months.forEach(function (m) { %><a class="nav-link<%= m === month ? ' active-month' : '' %>" href="/admin/quran?month=<%= m %>"><%= m %></a><% }) %>
+</div>
+
+<section class="card">
+  <% if (rows.length === 0) { %><p>No students yet.</p><% } else { %>
+  <table>
+    <tr>
+      <th>Student</th><th>Username</th>
+      <th>Qira&rsquo;ah</th><th>Hifz &amp; Dawra</th><th>Muraaja</th>
+      <th>Overall</th><th>Grade</th><th>Calendar</th><th></th>
+    </tr>
+    <% rows.forEach(function (r) { %>
+      <tr>
+        <td><%= r.display_name || r.username %></td>
+        <td><%= r.username %></td>
+        <% r.items.forEach(function (it) { %>
+          <td><% if (!it.enabled) { %>—<% } else if (it.pct === null) { %>No data<% } else { %><%= it.pct.toFixed(1) %>%<% } %></td>
+        <% }) %>
+        <td><%= r.overall === null ? '—' : r.overall.toFixed(1) + ' / 100' %></td>
+        <td><input form="qrow-<%= r.id %>" class="cell-input cell-input-grade" name="grade" value="<%= r.grade %>" placeholder="A–F"></td>
+        <td><a class="btn small ghost" href="/admin/quran/<%= r.id %>/calendar">Calendar</a></td>
+        <td class="row-save">
+          <form id="qrow-<%= r.id %>" method="post" action="/admin/quran/users/<%= r.id %>/row" class="inline">
+            <input type="hidden" name="month" value="<%= month %>">
+            <button type="submit" class="btn small">Save</button>
+          </form>
+        </td>
+      </tr>
+    <% }) %>
+  </table>
+  <% } %>
+</section>
+
+<%- include('partials/footer') %>

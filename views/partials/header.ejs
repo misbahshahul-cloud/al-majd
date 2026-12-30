@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Al Majd Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="<%= typeof bodyClass !== 'undefined' ? bodyClass : '' %>">
+  <header class="topbar">
+    <a class="brand" href="/"><span class="star">✦</span> Al Majd Portal</a>
+    <span class="spacer"></span>
+    <% if (typeof user !== 'undefined' && user) { %>
+      <% if (user.role === 'admin') { %><a class="nav-link" href="/admin">Al Azhar admin</a><a class="nav-link" href="/admin/administration">Administration</a><% } %>
+      <a class="nav-link" href="/account">My account</a>
+    <span class="who"><%- user.display_name || user.username %> · <%- user.role %></span>
+      <form method="post" action="/logout" class="inline"><button type="submit" class="ghost">Sign out</button></form>
+    <% } %>
+  </header>
+  <main class="wrap">
